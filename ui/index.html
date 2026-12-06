@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SCAR</title>
+<style>
+@font-face{font-family:"Big Shoulders Stencil Display";src:url("BigShoulders.ttf") format("truetype");font-weight:100 900}
+@font-face{font-family:Oswald;src:url("Oswald.ttf") format("truetype");font-weight:200 700}
+@font-face{font-family:"Share Tech Mono";src:url("ShareTechMono.ttf") format("truetype")}
+/* SCAR by INFEED: la stessa macchina di FORGE KICK e BOUNCE, acciaio scuro e incandescenza rossa */
+:root{color-scheme:dark;--ink:#e3ddcf;--mute:#8d8a83;--red:#ff2b1c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#111112;overflow:hidden;-webkit-user-select:none;user-select:none;cursor:default}
+body{font:13px/1.3 Oswald,system-ui,sans-serif;color:var(--ink)}
+#ui{position:absolute;left:0;top:0;width:1472px;height:800px;transform-origin:0 0;overflow:hidden;
+ background:radial-gradient(120% 90% at 30% 0%,#2c2f33 0%,#1b1c1f 55%,#111112 100%)}
+#noise{position:absolute;inset:0;width:100%;height:100%;opacity:.16;mix-blend-mode:overlay;pointer-events:none}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+.top{position:absolute;left:0;right:0;top:0;height:64px;display:flex;align-items:center;gap:14px;padding:0 18px;
+ background:linear-gradient(#2a2c30,#1d1e21);border-bottom:2px solid #0c0c0d;box-shadow:0 1px 0 #3c3f44}
+.hazard{position:absolute;left:0;right:0;top:64px;height:8px;background:repeating-linear-gradient(-45deg,var(--red) 0 12px,#141414 12px 24px);opacity:.85;box-shadow:0 2px 6px #000}
+.title{white-space:nowrap;font:900 36px/1 "Big Shoulders Stencil Display",Impact,sans-serif;letter-spacing:.04em;color:var(--red);text-shadow:0 0 14px rgba(255,43,28,.55),0 2px 0 #000}
+.ver{white-space:nowrap;font:12px "Share Tech Mono",monospace;color:var(--mute);align-self:flex-end;margin-bottom:14px}
+.grow{flex:1}
+.lcd{font:16px "Share Tech Mono",monospace;color:#ff5a3a;background:#120605;border:1px solid #000;border-radius:5px;padding:7px 12px;min-width:210px;
+ box-shadow:inset 0 0 12px rgba(255,40,20,.25),inset 0 2px 6px #000;text-shadow:0 0 8px rgba(255,60,30,.8);display:flex;align-items:center;gap:10px;white-space:nowrap}
+.lcd button{all:unset;cursor:pointer;color:#ff8a6a;font-size:14px;padding:0 4px}
+.lcd span{flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis}
+.lcd span.dd{cursor:pointer}
+.lcd span.dd:hover{color:#fff}
+.small{font:600 11px Oswald;letter-spacing:.08em;color:var(--mute);text-transform:uppercase;white-space:nowrap}
+.nixie{display:flex;align-items:center;gap:8px}
+.nixie b{font:400 26px "Share Tech Mono",monospace;color:#ffae5a;text-shadow:0 0 6px #ff7a1a,0 0 16px rgba(255,90,20,.6);background:#0d0806;padding:2px 10px;border-radius:6px;
+ box-shadow:inset 0 0 14px rgba(255,90,20,.25),inset 0 2px 6px #000;border:1px solid #000;min-width:96px;text-align:center}
+.nixie b.w{min-width:78px}
+.led{width:12px;height:12px;border-radius:50%;background:#3a0f0c;box-shadow:inset 0 1px 2px #000;display:inline-block}
+.led.on{background:radial-gradient(circle at 40% 35%,#ffd6c8,#ff3a24 45%,#8a0f08);box-shadow:0 0 12px #ff3a24}
+.pill{all:unset;box-sizing:border-box;height:30px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;border-radius:5px;cursor:pointer;white-space:nowrap;
+ font:600 12px Oswald;letter-spacing:.08em;text-transform:uppercase;color:#9a958a;background:linear-gradient(#2c2e32,#1b1c1f);border:1px solid #000;box-shadow:inset 0 1px 0 #44474d,0 2px 3px #000}
+.pill i{width:10px;height:10px;border-radius:50%;background:#3a0f0c;box-shadow:inset 0 1px 2px #000}
+.pill.on{color:#fff}
+.pill.on i{background:radial-gradient(circle at 40% 35%,#ffd6c8,#ff3a24 45%,#8a0f08);box-shadow:0 0 10px #ff3a24}
+.pill.big{height:38px;padding:0 16px;font-size:14px}
+.pill.big.on,.pill.hot{background:linear-gradient(#5a1510,#3a0d0a);box-shadow:inset 0 1px 0 #8a2a20,0 0 14px rgba(255,43,28,.5);color:#fff}
+.pill:active{transform:translateY(1px)}
+.plate{position:absolute;border-radius:12px;background:linear-gradient(160deg,#2b2e32,#1d1f22 60%,#191a1c);
+ box-shadow:0 6px 16px rgba(0,0,0,.7),inset 0 1px 0 #44474d,inset 0 0 0 1px #0c0c0d}
+.plate::before,.plate::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;top:8px;left:8px;
+ background:radial-gradient(circle at 35% 30%,#9a9ea6,#3b3e43 60%,#1a1b1d);box-shadow:0 1px 1px #000}
+.plate::after{left:auto;right:8px}
+.plate .rv{position:absolute;width:9px;height:9px;border-radius:50%;bottom:8px;background:radial-gradient(circle at 35% 30%,#9a9ea6,#3b3e43 60%,#1a1b1d);box-shadow:0 1px 1px #000}
+.plate h3{margin:0;position:absolute;left:26px;top:7px;font:900 18px/1 "Big Shoulders Stencil Display",Impact;letter-spacing:.08em;color:#cfc6b4;opacity:.9;text-transform:uppercase}
+.knob{position:absolute;width:96px;text-align:center;touch-action:none}
+.knob canvas{width:78px;height:78px;cursor:ns-resize;display:block;margin:2px auto 0}
+.knob .v{font:13px "Share Tech Mono";color:#ffb39f;text-shadow:0 0 6px rgba(255,60,30,.6);margin-top:1px;white-space:nowrap;cursor:text}
+.knob input.vin{width:78px;font:13px "Share Tech Mono";color:#fff;background:#120605;border:1px solid #ff4a2a;border-radius:3px;text-align:center;outline:none;padding:0 2px;margin-top:1px}
+.knob.kb .small{color:#ff8a6a}
+.knob .chip{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:1px}
+.sel{position:absolute;display:flex;align-items:center;gap:10px}
+.sel .lcd{font-size:14px;padding:5px 10px}
+.lcdl{position:absolute;font:600 10px Oswald;letter-spacing:.08em;color:var(--mute);text-transform:uppercase;white-space:nowrap}
+#dd{position:absolute;z-index:38;display:none;background:#120605;border:1px solid #5a1a12;border-radius:6px;box-shadow:0 10px 28px rgba(0,0,0,.85),inset 0 0 12px rgba(255,40,20,.18);
+ padding:4px;max-height:440px;overflow:auto;font:14px "Share Tech Mono",monospace;color:#ff8a6a}
+#dd div{padding:5px 14px;border-radius:4px;cursor:pointer;white-space:nowrap}
+#dd div:hover{background:#3a0d0a;color:#fff}
+#dd div.cur{color:#fff;text-shadow:0 0 8px rgba(255,60,30,.9)}
+.scr{position:absolute;left:18px;top:86px;width:1190px;height:200px;border-radius:14px;padding:8px;background:linear-gradient(145deg,#3a3d42,#17181a);box-shadow:0 8px 20px #000,inset 0 1px 0 #555}
+.scr canvas{width:1174px;height:184px;border-radius:9px;display:block;background:#080404;box-shadow:inset 0 0 30px #000}
+.scr .tag{position:absolute;left:22px;bottom:-1px;font:11px "Share Tech Mono";color:#7a3a30}
+/* sequencer */
+.brushes{position:absolute;display:flex;gap:6px}
+.brush{all:unset;box-sizing:border-box;height:28px;padding:0 10px;border-radius:5px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;
+ font:600 11px Oswald;letter-spacing:.07em;text-transform:uppercase;color:#9a958a;background:linear-gradient(#2c2e32,#1b1c1f);border:1px solid #000;box-shadow:inset 0 1px 0 #44474d,0 2px 3px #000}
+.brush i{width:10px;height:10px;border-radius:2px;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+.brush.on{color:#fff;background:linear-gradient(#3a2622,#1f1513);box-shadow:inset 0 1px 0 #6a3a30,0 0 12px var(--c)}
+.pads{position:absolute;display:flex;gap:6px}
+.pad{position:relative;width:60px;height:78px;border-radius:6px;background:#120605;border:1px solid #000;box-shadow:inset 0 2px 6px #000;cursor:ns-resize;overflow:hidden}
+.pad.q{margin-left:8px}
+.pad i{position:absolute;left:3px;right:3px;bottom:3px;border-radius:4px;opacity:.85}
+.pad b{position:absolute;left:0;right:0;top:4px;text-align:center;font:10px "Share Tech Mono";color:#7a3a30;z-index:1}
+.pad s{position:absolute;left:0;right:0;top:24px;text-align:center;font:900 17px "Big Shoulders Stencil Display",Impact;letter-spacing:.06em;text-decoration:none;z-index:1;text-shadow:0 1px 3px #000}
+.pad em{position:absolute;left:0;right:0;bottom:5px;text-align:center;font:11px "Share Tech Mono";color:#fff;font-style:normal;z-index:1;text-shadow:0 1px 2px #000}
+.pad.now{border-color:#ffd6c8;box-shadow:0 0 10px rgba(255,200,180,.6),inset 0 2px 6px #000}
+.pad.hit::after{content:"";position:absolute;inset:0;border-radius:6px;background:var(--c);opacity:.55;mix-blend-mode:screen;animation:fl .28s ease-out forwards}
+@keyframes fl{to{opacity:0}}
+#artpanel{position:absolute;left:1220px;top:86px;width:240px;height:666px}
+#artpanel .frame{position:absolute;inset:0;border-radius:14px;padding:10px;background:linear-gradient(145deg,#3a3d42,#17181a);box-shadow:0 8px 20px #000,inset 0 1px 0 #555}
+#artpanel canvas{width:220px;height:620px;border-radius:8px;display:block;background:#000}
+#artpanel .lab{position:absolute;left:14px;bottom:8px;font:11px "Share Tech Mono";color:#8a4a40;letter-spacing:.05em}
+#tip{position:absolute;left:18px;right:18px;bottom:44px;z-index:5;padding:10px 12px 11px;border-radius:8px;pointer-events:none;
+ background:rgba(14,6,5,.5);-webkit-backdrop-filter:blur(7px) saturate(1.2);backdrop-filter:blur(7px) saturate(1.2);
+ border:1px solid rgba(255,90,60,.35);box-shadow:0 6px 18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);
+ font:12.5px/1.4 "Share Tech Mono",monospace;color:#f6e2da;text-shadow:0 1px 2px #000;opacity:0;transform:translateY(6px);transition:opacity .16s,transform .16s}
+#tip.on{opacity:1;transform:none}
+#tip b{display:block;font:600 12px Oswald;letter-spacing:.07em;text-transform:uppercase;color:#ff6a4a;margin-bottom:3px}
+.inlogo{position:absolute;left:20px;bottom:6px;width:74px;height:auto;pointer-events:none;filter:drop-shadow(0 2px 2px #000) drop-shadow(0 0 6px rgba(200,40,20,.25));opacity:.92}
+.foot{position:absolute;left:110px;bottom:14px;font:11px "Share Tech Mono";color:#6c6a65}
+#loading{position:absolute;inset:0;display:grid;place-items:center;font:14px "Share Tech Mono";color:#7a3a30;z-index:30;background:#111112}
+</style>
+</head>
+<body>
+<div id="ui">
+<canvas id="noise"></canvas>
+<div id="artpanel"><div class="frame"><canvas id="artpc" width="440" height="1240"></canvas></div><div class="lab" id="artlab">ART · SCAR</div></div>
+<div class="top">
+  <div class="title">SCAR</div><div class="ver" id="ver">by INFEED</div>
+  <div class="grow"></div>
+  <div class="nixie" data-help="Tempo of your project. The sequencer runs on it (even with the transport stopped)."><span class="small">BPM</span><b id="bpm">---</b></div>
+  <div class="nixie" data-pid="wearNow"><span class="small">WEAR</span><b class="w" id="wearNow">0%</b></div>
+  <div class="nixie" data-help="Lights up on every kick SCAR detects (used by Kick Guard)."><span class="small">HIT</span><i class="led" id="ledHit"></i></div>
+  <div class="lcd" id="presetLcd" data-pid="preset"><button id="pPrev" aria-label="Previous preset">◀</button><span id="pName" class="dd">INFEED SCAR</span><button id="pNext" aria-label="Next preset">▶</button></div>
+  <button class="pill big" id="scarit" data-pid="scarit"><i></i>Scar it</button>
+  <button class="pill big" id="freeze" data-pid="freeze"><i></i>Freeze</button>
+</div>
+<div class="hazard"></div>
+<div class="scr" data-pid="display"><canvas id="scr" width="2348" height="368"></canvas><div class="tag">SCAR-SCOPE 01</div></div>
+<div id="plates"></div>
+<img class="inlogo" src="logo.webp" alt="INFEED">
+<div class="foot" id="foot">SCAR · analog damage sequencer</div>
+<canvas id="fx"></canvas>
+<div id="loading">SCAR · heating the tape…</div>
+</div>
+
+<script>
+"use strict";
+// ================= ponte con il plugin =================
+const BE=(window.__JUCE__&&window.__JUCE__.backend)||null;
+const send=o=>{if(BE)BE.emitEvent("ui",o)};
+const PR={};let PRESETS=[],program=0,bpm=140,curStep=-1,curScar=0,hits=-1,scale=1,dragId=null,wearNow=0;
+const V=id=>PR[id]?PR[id].v:0, IX=id=>Math.round(V(id)), ON=id=>V(id)>0.5;
+const ups=[];
+function toN(p,v){return p.max>p.min?(v-p.min)/(p.max-p.min):0}
+function setN(id,n){const p=PR[id];if(!p)return;n=Math.max(0,Math.min(1,n));p.n=n;
+ if(p.type==="choice")p.v=Math.round(n*(p.choices.length-1));else if(p.type==="bool")p.v=n>0.5?1:0;
+ else{p.v=p.min+n*(p.max-p.min);p.text=fmt(id,p.v)}
+ send({t:"set",id,n})}
+function fmt(id,v){if(id==="output")return(v>0.05?"+":"")+v.toFixed(1)+" dB";if(id==="guardTime")return Math.round(v)+" ms";return Math.round(v)+" %"}
+function gesture(id,fn){send({t:"begin",id});fn();send({t:"end",id})}
+function setIdx(id,i){const p=PR[id];if(!p)return;const N=p.choices.length;i=((i%N)+N)%N;gesture(id,()=>setN(id,N>1?i/(N-1):0));p.v=i;refresh(id)}
+function setBool(id,b){gesture(id,()=>setN(id,b?1:0));PR[id].v=b?1:0;refresh(id)}
+function setVal(id,v){const p=PR[id];if(!p)return;setN(id,toN(p,v))}
+function refresh(id){for(const u of ups)u(id)}
+
+// ================= le cicatrici =================
+const SCARS=[null,
+ {id:"burn",  ab:"BRN",name:"Burn",         c:"#ff6a1f"},
+ {id:"splice",ab:"SPL",name:"Splice Cut",   c:"#f2cf4a"},
+ {id:"rewind",ab:"RWD",name:"Rewind Grab",  c:"#4fc3ff"},
+ {id:"sag",   ab:"SAG",name:"Voltage Sag",  c:"#b48cff"},
+ {id:"ghost", ab:"GHO",name:"Ghost Echo",   c:"#8fe3c0"},
+ {id:"crowd", ab:"CRW",name:"Crowd Clip",   c:"#ff2b5e"},
+ {id:"metal", ab:"MTL",name:"Metal Fatigue",c:"#c9d3dc"}];
+
+// ================= testi =================
+const LABEL={rate:"Rate",burn:"Burn",splice:"Splice",rewind:"Rewind",sag:"Sag",ghost:"Ghost",crowd:"Crowd",metal:"Metal",key:"Key",wear:"Wear",wearBuild:"Build",
+ variation:"Variation",guard:"Kick guard",guardTime:"Guard time",sensitivity:"Sensitivity",subLock:"Sub lock",mix:"Mix",output:"Output",
+ preset:"Preset",display:"Scope",steps:"Steps",brushes:"Scar brushes",scarit:"Scar it",freeze:"Freeze",clear:"Clear",wearNow:"Wear now"};
+const HELP={
+ steps:"The 16 steps of the sequencer, on the project tempo. Pick a scar above, click a step to paint it (click it again to erase). Drag up/down to set its chance: 100% = every time, 50% = sometimes. Right-click = list. Framed = step playing now, flash = the scar just fired.",
+ brushes:"Pick the scar you paint on the steps. ERASE turns steps off. CLEAR empties the whole pattern.",
+ rate:"Length of each step. 1/16 = one bar for the 16 steps (the classic), 1/32 = fast stutters, 1/8 and 1/4 = longer, slower damage over 2 or 4 bars.",
+ burn:"BURN · the tape overheats for one step: saturation climbs, the highs get eaten, then it cools down. Knob = how hot it gets.",
+ splice:"SPLICE CUT · a badly made tape splice: a gap of a few ms, a tick, then the audio comes back slightly out of tune. Knob = gap length and detune.",
+ rewind:"REWIND GRAB · a hand grabs the reel: it stops and rewinds backwards, faster and faster, over the hit you just heard. Knob = rewind speed.",
+ sag:"VOLTAGE SAG · the power supply gives in: level and pitch drop for a moment and slowly recover, like a rig in overload. Brutal on hardtechno kicks. Knob = how deep it sags.",
+ ghost:"GHOST ECHO · a dirty, filtered echo (dotted 1/8) that leaks in like a recording underneath the tape. It keeps fading after the step. Knob = level and feedback.",
+ crowd:"CROWD CLIP · the rave rig at its limit: the limiter pumps and the cone breaks up, only for this step. Knob = how hard the rig is pushed.",
+ metal:"METAL FATIGUE · a tuned metal resonator: the hit makes a steel sheet ring on the Key note (inharmonic, like a real plate). It rings out after the step. Knob = ring length and level.",
+ key:"Note Metal Fatigue rings on. Set it to the key of your track so the metal stays in tune (same as Key in BOUNCE).",
+ wear:"How worn the sound is: everything gets darker and more saturated, every scar gets stronger and fires more often. 0% = new tape.",
+ wearBuild:"Manual = Wear stays where you set it. 4/8/16/32 Bars = it starts clean and wears out bar after bar up to the Wear value, then starts again: a build-up for free.",
+ variation:"Random differences from one scar to the next (strength, detune), so a loop never repeats exactly. 0% = every scar identical.",
+ guard:"Protect Hits = the punch of every kick stays clean, the scars land between the hits. Only Hits = the opposite, the scars only touch the hits. Off = scars everywhere.",
+ guardTime:"How long Kick Guard protects (or targets) each hit, from the start of the kick.",
+ sensitivity:"How easily a kick is detected. Raise it for quiet kicks, lower it if hats or rumble trigger the guard.",
+ subLock:"Keeps everything below this frequency clean and in phase: the scars never touch your sub. Off = full range damage.",
+ mix:"Blend between the clean signal and SCAR. 100% = full damage.",
+ output:"Output volume.",
+ preset:"Factory presets: INFEED Scar (start here), Clean Punch (kick stays clean), Tape Graveyard, Rave Damage, Iron Room, Hard Break, Init (empty). Click the name for the list.",
+ display:"What comes out of SCAR over the last few seconds. Coloured = a scar fired there (colour of the scar).",
+ scarit:"Writes a new random pattern that stays musical: the downbeat usually stays clean, the scars fall on the off-beats and at the end of the bar like a fill. Click again for another one.",
+ freeze:"Hold to freeze: the scar of this moment repeats on every step until you let go. Great live. Shift+click = latch.",
+ clear:"Turns every step off.",
+ wearNow:"How worn the sound is right now (with Wear Build it climbs bar after bar)."};
+
+// ================= knob (stesso sprite Blender di FORGE KICK) =================
+const BI=new Set(["output"]);
+const knobs=[];
+const KS=new Image();KS.src="knob.webp";KS.onload=()=>knobs.forEach(drawKnob);
+const FR=128,FC=16,FS=192;
+function plate(x,y,w,h,title,art){const d=document.createElement("div");d.className="plate";Object.assign(d.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});
+ d.innerHTML=`<h3>${title}</h3><i class="rv" style="left:8px"></i><i class="rv" style="right:8px"></i>`;d.dataset.art=art;document.getElementById("plates").appendChild(d);return d}
+function knob(parent,id,x,y,chip){const p=PR[id];if(!p)return;const k=document.createElement("div");k.className="knob";k.dataset.pid=id;k.style.left=x+"px";k.style.top=y+"px";
+ k.innerHTML=`<div class="small">${chip?`<span class="chip" style="background:${chip}"></span>`:""}${LABEL[id]||p.name}</div><canvas width="156" height="156" aria-label="${LABEL[id]||p.name}"></canvas><div class="v"></div>`;parent.appendChild(k);
+ const c=k.querySelector("canvas"),vEl=k.querySelector(".v");const o={id,c,vEl,glow:0,col:chip};knobs.push(o);
+ k.addEventListener("pointerenter",()=>setKb(id,k));k.addEventListener("pointerleave",()=>clearKb(k));
+ let sy=0,sn=0;
+ c.addEventListener("pointerdown",e=>{if(e.button!==0)return;c.setPointerCapture(e.pointerId);sy=e.clientY;sn=PR[id].n;dragId=id;send({t:"begin",id})});
+ c.addEventListener("pointermove",e=>{if(!c.hasPointerCapture(e.pointerId))return;const sc=(e.shiftKey?900:220)*scale;setN(id,sn+(sy-e.clientY)/sc);o.glow=1;drawKnob(o)});
+ const end=()=>{if(dragId===id){dragId=null;send({t:"end",id})}};
+ c.addEventListener("pointerup",end);c.addEventListener("pointercancel",end);
+ c.addEventListener("dblclick",()=>{gesture(id,()=>setN(id,PR[id].def));drawKnob(o)});
+ let wheelT=0;
+ c.addEventListener("wheel",e=>{e.preventDefault();if(!wheelT)send({t:"begin",id});clearTimeout(wheelT);wheelT=setTimeout(()=>{send({t:"end",id});wheelT=0},300);
+  const dlt=Math.max(-0.02,Math.min(0.02,-e.deltaY/(e.shiftKey?3000:800)))*(e.shiftKey?0.25:1);setN(id,PR[id].n+dlt);o.glow=1;drawKnob(o)},{passive:false});
+ vEl.title="Click to type a value";
+ vEl.addEventListener("click",()=>{if(vEl.querySelector("input"))return;const inp=document.createElement("input");inp.className="vin";inp.value=PR[id].text;vEl.textContent="";vEl.appendChild(inp);inp.focus();inp.select();
+  let done=false;const close=ok=>{if(done)return;done=true;if(ok&&inp.value.trim()&&inp.value.trim()!==PR[id].text)send({t:"setText",id,text:inp.value});inp.remove();vEl.textContent=PR[id].text};
+  inp.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter")close(true);else if(e.key==="Escape")close(false)});inp.addEventListener("blur",()=>close(true))});
+ ups.push(ch=>{if(ch===id||ch==="*")drawKnob(o)});
+ drawKnob(o);return o}
+function drawKnob(o){const g=o.c.getContext("2d"),W=156,cx=78,cy=78,p=PR[o.id];g.clearRect(0,0,W,W);
+ const a0=Math.PI*0.75,a1=Math.PI*2.25,n=p.n,ang=a0+n*(a1-a0),R=70;g.lineCap="round";
+ g.strokeStyle="#2a0c09";g.lineWidth=6;g.beginPath();g.arc(cx,cy,R,a0,a1);g.stroke();
+ const n0=BI.has(o.id)?Math.max(0,Math.min(1,(0-p.min)/(p.max-p.min))):0,from=a0+n0*(a1-a0);
+ g.save();g.shadowColor="rgba(255,50,25,.95)";g.shadowBlur=10+o.glow*14;
+ const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,"#ff2b1c");gr.addColorStop(1,o.col||"#ff8a2a");g.strokeStyle=gr;g.lineWidth=5;
+ if(Math.abs(ang-from)>0.01){g.beginPath();g.arc(cx,cy,R,Math.min(from,ang),Math.max(from,ang));g.stroke()}g.restore();
+ const sg=g.createRadialGradient(cx+4,cy+10,18,cx+4,cy+10,64);sg.addColorStop(0,"rgba(0,0,0,.55)");sg.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=sg;g.beginPath();g.arc(cx+4,cy+10,64,0,7);g.fill();
+ if(KS.complete&&KS.naturalWidth){const f=Math.round(n*(FR-1)),sx=(f%FC)*FS,sy=Math.floor(f/FC)*FS;g.drawImage(KS,sx,sy,FS,FS,cx-62,cy-62,124,124)}
+ if(!o.vEl.querySelector("input"))o.vEl.textContent=p.text}
+
+// ================= selettori LCD, pulsanti, menu =================
+const CH=id=>PR[id]?PR[id].choices.map(s=>s.toUpperCase()):[];
+let ddClose=null;
+function openDD(anchor,list,cur,pick){
+ const ui=document.getElementById("ui");let dd=document.getElementById("dd");
+ if(!dd){dd=document.createElement("div");dd.id="dd";ui.appendChild(dd);
+  document.addEventListener("pointerdown",e=>{if(ddClose&&!dd.contains(e.target))ddClose()},true);
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ddClose)ddClose()})}
+ if(ddClose){const was=dd._anchor===anchor;ddClose();if(was)return}
+ dd.innerHTML="";
+ list.forEach((t,i)=>{const it=document.createElement("div");it.textContent=t;if(i===cur)it.className="cur";it.onclick=e=>{e.stopPropagation();ddClose();pick(i)};dd.appendChild(it)});
+ const ur=ui.getBoundingClientRect(),ar=anchor.getBoundingClientRect();
+ dd.style.display="block";dd.style.minWidth=(ar.width/scale)+"px";dd._anchor=anchor;
+ let left=(ar.left-ur.left)/scale,top=(ar.bottom-ur.top)/scale+4;const w=dd.offsetWidth,h=dd.offsetHeight;
+ if(left+w>1462)left=1462-w;if(top+h>792)top=Math.max(8,(ar.top-ur.top)/scale-h-4);
+ dd.style.left=left+"px";dd.style.top=top+"px";
+ ddClose=()=>{dd.style.display="none";dd._anchor=null;ddClose=null}}
+let kbT=null;
+function setKb(id,el){if(kbT&&kbT.el&&kbT.el!==el)kbT.el.classList.remove("kb");kbT=id?{id,el}:null;if(el)el.classList.add("kb")}
+function clearKb(el){if(kbT&&kbT.el===el){el.classList.remove("kb");kbT=null}}
+document.addEventListener("keydown",e=>{
+ if(e.key==="f"||e.key==="F"){if(!e.repeat&&PR.freeze&&!ON("freeze"))setBool("freeze",true);return}
+ if(!kbT||!PR[kbT.id])return;const p=PR[kbT.id],up=e.key==="ArrowUp"||e.key==="ArrowRight",dn=e.key==="ArrowDown"||e.key==="ArrowLeft";if(!up&&!dn)return;e.preventDefault();
+ if(p.type==="choice"){setIdx(kbT.id,IX(kbT.id)+(up?1:-1));return}
+ const st=e.shiftKey?0.002:0.01;gesture(kbT.id,()=>setN(kbT.id,p.n+(up?st:-st)));refresh(kbT.id)});
+document.addEventListener("keyup",e=>{if((e.key==="f"||e.key==="F")&&PR.freeze&&ON("freeze")&&!latched)setBool("freeze",false)});
+function lcdSel(parent,x,y,w,id,label){const d=document.createElement("div");d.className="sel";d.dataset.pid=id;d.style.left=x+"px";d.style.top=y+"px";
+ d.innerHTML=`<div class="lcdl" style="top:-13px;left:2px">${label}</div><div class="lcd" style="min-width:${w}px;width:${w}px"><button aria-label="Previous">◀</button><span></span><button aria-label="Next">▶</button></div>`;parent.appendChild(d);
+ const sp=d.querySelector("span"),[pv,nx]=d.querySelectorAll("button"),list=CH(id);
+ if(w<130){pv.style.display="none";nx.style.display="none";d.querySelector(".lcd").style.padding="5px 6px"}
+ const upd=()=>{sp.textContent=list[IX(id)]||""};
+ pv.onclick=()=>setIdx(id,IX(id)-1);nx.onclick=()=>setIdx(id,IX(id)+1);
+ const lcd=d.querySelector(".lcd");lcd.addEventListener("pointerenter",()=>setKb(id,lcd));lcd.addEventListener("pointerleave",()=>clearKb(lcd));
+ if(list.length>2){sp.classList.add("dd");sp.onclick=()=>openDD(lcd,list,IX(id),i=>setIdx(id,i))}else sp.onclick=()=>setIdx(id,IX(id)+1);
+ ups.push(ch=>{if(ch===id||ch==="*")upd()});upd();return d}
+
+// ================= sequencer: pennelli e step =================
+let brush=1,latched=false;
+const padEls=[];
+function drawPad(i){const d=padEls[i];if(!d)return;const t=IX("t"+(i+1)),pr=V("p"+(i+1)),s=SCARS[t];
+ const fill=d.querySelector("i"),lab=d.querySelector("s"),em=d.querySelector("em");
+ if(s){fill.style.background=`linear-gradient(${s.c},${shade(s.c)})`;fill.style.boxShadow=`0 0 12px ${s.c}88`;fill.style.height=(8+pr*0.6)+"px";fill.style.opacity=.3+.7*pr/100;
+  lab.textContent=s.ab;lab.style.color=s.c;em.textContent=pr<100?Math.round(pr)+"%":""}
+ else{fill.style.height="0";lab.textContent="";em.textContent=""}
+ d.style.setProperty("--c",s?s.c:"#ff3a24");d.classList.toggle("now",i===curStep)}
+function shade(hex){const n=parseInt(hex.slice(1),16),r=(n>>16)*.45|0,g=((n>>8)&255)*.45|0,b=(n&255)*.45|0;return`rgb(${r},${g},${b})`}
+function buildSeq(parent){
+ // pennelli
+ const br=document.createElement("div");br.className="brushes";br.dataset.pid="brushes";Object.assign(br.style,{left:"130px",top:"8px"});parent.appendChild(br);
+ const bEls=[];
+ const mk=(k,txt,col)=>{const b=document.createElement("button");b.className="brush";b.style.setProperty("--c",col);b.innerHTML=`<i style="background:${col}"></i>${txt}`;
+  b.onclick=()=>{brush=k;bEls.forEach((x,j)=>x.classList.toggle("on",x._k===brush))};b._k=k;br.appendChild(b);bEls.push(b);return b};
+ for(let k=1;k<SCARS.length;k++)mk(k,SCARS[k].name,SCARS[k].c);
+ mk(0,"Erase","#3a3a3a");
+ const cl=document.createElement("button");cl.className="brush";cl.dataset.pid="clear";cl.innerHTML="Clear";cl.style.marginLeft="10px";cl.onclick=()=>send({t:"clear"});br.appendChild(cl);
+ bEls.forEach(x=>x.classList.toggle("on",x._k===brush));
+ // step
+ const pads=document.createElement("div");pads.className="pads";pads.dataset.pid="steps";Object.assign(pads.style,{left:"22px",top:"44px"});parent.appendChild(pads);
+ padEls.length=0;
+ for(let i=0;i<16;i++){const d=document.createElement("div");d.className="pad"+(i%4===0&&i?" q":"");d.innerHTML=`<b>${i+1}</b><s></s><i></i><em></em>`;pads.appendChild(d);padEls.push(d);
+  const tid="t"+(i+1),pid="p"+(i+1);let sy=0,sv=0,moved=false;
+  d.addEventListener("contextmenu",e=>{e.preventDefault();openDD(d,["— (OFF)"].concat(SCARS.slice(1).map(s=>s.name.toUpperCase())),IX(tid),k=>{setIdx(tid,k);drawPad(i)})});
+  d.addEventListener("pointerdown",e=>{if(e.button!==0)return;d.setPointerCapture(e.pointerId);sy=e.clientY;sv=V(pid);moved=false;dragId=pid;send({t:"begin",id:pid})});
+  d.addEventListener("pointermove",e=>{if(!d.hasPointerCapture(e.pointerId))return;const dy=(sy-e.clientY)/scale;if(Math.abs(dy)>3)moved=true;if(!moved||!IX(tid))return;
+   const v=Math.max(0,Math.min(100,Math.round(sv+dy*1.4)));PR[pid].v=v;setVal(pid,v);drawPad(i)});
+  const end=()=>{if(dragId!==pid)return;send({t:"end",id:pid});dragId=null;
+   if(!moved){const cur=IX(tid),nv=(cur===brush)?0:brush;setIdx(tid,nv);if(nv&&V(pid)<=0){PR[pid].v=100;gesture(pid,()=>setVal(pid,100))}}
+   drawPad(i)};
+  d.addEventListener("pointerup",end);d.addEventListener("pointercancel",end);
+  ups.push(ch=>{if(ch===tid||ch===pid||ch==="*")drawPad(i)})}
+ for(let i=0;i<16;i++)drawPad(i)}
+
+// ================= layout =================
+function build(init){
+ for(const p of init.params)PR[p.id]=Object.assign({},p);
+ PRESETS=init.presets||[];program=init.program||0;
+ document.getElementById("ver").textContent="v"+init.version+" · by INFEED";
+ document.getElementById("plates").innerHTML="";knobs.length=0;ups.length=0;
+ // SEQUENCER
+ const S=plate(18,296,1190,138,"Sequencer","seq");buildSeq(S);
+ lcdSel(S,1112,62,64,"rate","Rate");
+ // SCARS: un knob per cicatrice, col suo colore
+ const K=plate(18,442,1190,150,"Scars","scars");
+ SCARS.slice(1).forEach((s,j)=>knob(K,s.id,22+j*134,32,s.c));
+ lcdSel(K,970,72,72,"key","Key");
+ // WEAR
+ const W=plate(18,600,400,152,"Wear","wear");
+ knob(W,"wear",20,32);lcdSel(W,140,84,110,"wearBuild","Build");knob(W,"variation",286,32);
+ // KICK GUARD
+ const G=plate(426,600,520,152,"Kick Guard","guard");
+ lcdSel(G,22,64,190,"guard","Mode");lcdSel(G,22,118,110,"subLock","Sub lock");
+ knob(G,"guardTime",232,32);knob(G,"sensitivity",340,32);
+ // OUTPUT
+ const O=plate(954,600,254,152,"Output","out");
+ knob(O,"mix",22,32);knob(O,"output",134,32);
+ // pulsanti in alto
+ const fz=document.getElementById("freeze");
+ fz.onpointerdown=e=>{if(e.shiftKey){latched=!ON("freeze");setBool("freeze",latched);return}latched=false;setBool("freeze",true);fz.setPointerCapture(e.pointerId)};
+ fz.onpointerup=fz.onpointercancel=()=>{if(!latched&&ON("freeze"))setBool("freeze",false)};
+ ups.push(ch=>{if(ch==="freeze"||ch==="*")fz.classList.toggle("on",ON("freeze"))});fz.classList.toggle("on",ON("freeze"));
+ const si=document.getElementById("scarit");
+ si.onclick=()=>{send({t:"scarit",seed:(Math.random()*2147483646|0)+1});si.classList.add("hot");setTimeout(()=>si.classList.remove("hot"),180);glitch=1;
+  if(!BE)demoScarIt()};
+ const pn=document.getElementById("pName"),pl=document.getElementById("presetLcd");
+ const pick=i=>{program=(i+PRESETS.length)%PRESETS.length;send({t:"preset",i:program});pn.textContent=(PRESETS[program]||"").toUpperCase()};
+ document.getElementById("pPrev").onclick=()=>pick(program-1);document.getElementById("pNext").onclick=()=>pick(program+1);
+ pn.onclick=()=>openDD(pl,PRESETS.map(s=>s.toUpperCase()),program,pick);
+ pn.textContent=(PRESETS[program]||"").toUpperCase();
+ document.getElementById("loading").style.display="none";
+ refresh("*");drawScreen()}
+
+// ================= aggiornamenti dal plugin =================
+let hitE=0,bpmShown=false,glitch=0,lastScarAt=-1e9,lastScarType=0;
+const scope=new Float32Array(512),scopeK=new Uint8Array(512);let scopeW=0;
+function onTick(t){
+ if(t.p)for(const id in t.p){const p=PR[id];if(!p)continue;const[n,v,text]=t.p[id];if(dragId===id&&p.type==="float")continue;p.n=n;p.v=v;p.text=text;refresh(id)}
+ if(t.bpm&&(t.bpm!==bpm||!bpmShown)){bpm=t.bpm;bpmShown=true;document.getElementById("bpm").textContent=bpm.toFixed(1)}
+ if(t.step!==undefined&&t.step!==curStep){const old=curStep;curStep=t.step;if(old>=0)drawPad(old);if(curStep>=0){drawPad(curStep);
+   const f=t.fired?t.fired[curStep]:0;if(f>0&&padEls[curStep]){const d=padEls[curStep];d.style.setProperty("--c",SCARS[f].c);d.classList.remove("hit");void d.offsetWidth;d.classList.add("hit");
+    lastScarAt=performance.now();lastScarType=f;glitch=Math.min(1,glitch+0.7)}}}
+ if(t.scar!==undefined)curScar=t.scar;
+ if(t.wear!==undefined){wearNow=t.wear;document.getElementById("wearNow").textContent=Math.round(wearNow*100)+"%"}
+ if(t.program!==undefined&&t.program!==program){program=t.program;document.getElementById("pName").textContent=(PRESETS[program]||"").toUpperCase()}
+ if(t.hits!==undefined){if(hits>=0&&t.hits>hits){hitE=1;led()}hits=t.hits}
+ if(t.sp)for(let i=0;i<t.sp.length;i++){scope[scopeW&511]=t.sp[i];scopeK[scopeW&511]=t.sk[i];scopeW++}
+ drawScreen()}
+let ledT=0;function led(){const l=document.getElementById("ledHit");l.classList.add("on");clearTimeout(ledT);ledT=setTimeout(()=>l.classList.remove("on"),90)}
+
+// ================= schermo: cosa esce da SCAR, colorato dove c'è una cicatrice =================
+const scr=document.getElementById("scr"),sg=scr.getContext("2d"),SW=1174,SH=184;
+const PX0=16,PX1=SW-16,PY0=34,PY1=SH-12;
+function drawScreen(){const g=sg;g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,SW,SH);
+ const mid=(PY0+PY1)/2,half=(PY1-PY0)/2,n=512,bw=(PX1-PX0)/n;
+ // griglia: un quarto ogni ~85 barre (5 ms l'una)
+ const beatBins=60000/Math.max(30,Math.min(400,bpm))/5;
+ g.strokeStyle="#2a1310";g.lineWidth=1;
+ for(let k=0;k*beatBins/4<n;k++){const x=PX1-k*beatBins/4*bw+((scopeW%Math.max(1,beatBins/4))*bw);g.strokeStyle=k%4===0?"#3a1a16":"#1e0d0b";g.beginPath();g.moveTo(x,PY0);g.lineTo(x,PY1);g.stroke()}
+ g.strokeStyle="#3a1a16";g.beginPath();g.moveTo(PX0,mid);g.lineTo(PX1,mid);g.stroke();
+ // forma d'onda (picchi), la più recente a destra
+ for(let i=0;i<n;i++){const j=(scopeW-n+i)&511,v=Math.min(1.2,scope[j]),k=scopeK[j];if(v<0.004)continue;const x=PX0+i*bw,h=v/1.2*half;
+  if(k>0){g.fillStyle=SCARS[k].c;g.shadowColor=SCARS[k].c;g.shadowBlur=8}else{g.fillStyle="rgba(190,184,170,.55)";g.shadowBlur=0}
+  g.fillRect(x,mid-h,Math.max(1,bw-0.3),h*2)}
+ g.shadowBlur=0;
+ // intestazione: cicatrice di adesso
+ const s=SCARS[curScar];g.textAlign="left";g.font="15px 'Share Tech Mono'";
+ if(s){g.fillStyle=s.c;g.shadowColor=s.c;g.shadowBlur=8;g.fillText("◼ "+s.name.toUpperCase(),PX0,22);g.shadowBlur=0}
+ else{g.fillStyle="#7a3a30";g.fillText(scopeW?"· CLEAN ·":"PLAY SOMETHING: WHAT COMES OUT OF SCAR SHOWS UP HERE",PX0,22)}
+ g.textAlign="right";g.font="11px 'Share Tech Mono'";g.fillStyle="#7a3a30";
+ g.fillText("STEP "+(curStep>=0?String(curStep+1).padStart(2,"0"):"--")+" · RATE "+(CH("rate")[IX("rate")]||"")+(ON("freeze")?" · FROZEN":""),PX1,22);
+ g.fillStyle="rgba(0,0,0,.18)";for(let y=0;y<SH;y+=3)g.fillRect(0,y,SW,1)}
+
+// ================= spiegazioni (nel pannello dell'artwork, come FORGE KICK) =================
+let tipT=0,tipEl=null;
+function showTip(el){const pid=el.dataset.pid,t=pid&&HELP[pid]?[(LABEL[pid]||(PR[pid]&&PR[pid].name)||pid),HELP[pid]]:(el.dataset.help?["",el.dataset.help]:null);if(!t)return;
+ let tip=document.getElementById("tip");if(!tip){tip=document.createElement("div");tip.id="tip";document.getElementById("artpanel").appendChild(tip)}
+ tip.innerHTML="";if(t[0]){const b=document.createElement("b");b.textContent=t[0];tip.appendChild(b)}tip.appendChild(document.createTextNode(t[1]));tip.classList.add("on")}
+function hideTip(){clearTimeout(tipT);tipEl=null;const tip=document.getElementById("tip");if(tip)tip.classList.remove("on")}
+document.addEventListener("pointerover",e=>{
+ const tt=e.target.closest&&e.target.closest("[title]");if(tt){tt.dataset.help=tt.title;tt.removeAttribute("title")}
+ const el=e.target.closest&&e.target.closest("[data-pid],[data-help]");if(el===tipEl)return;if(dragId)return;hideTip();
+ if(!el||(el.dataset.pid&&!HELP[el.dataset.pid]&&!el.dataset.help))return;tipEl=el;tipT=setTimeout(()=>{if(tipEl===el)showTip(el)},200)});
+document.addEventListener("pointerleave",hideTip);
+
+// ================= artwork provvisorio: la cicatrice su lamiera, schermo CRT che si rompe con l'Usura =================
+// (verrà sostituito dall'artwork vero, come il cuore di BOUNCE)
+const art=document.getElementById("artpc"),ag=art.getContext("2d"),AW=440,AH=1240;
+const plateTex=(()=>{const c=document.createElement("canvas");c.width=AW;c.height=AH;const g=c.getContext("2d");
+ const gr=g.createLinearGradient(0,0,AW,AH);gr.addColorStop(0,"#2a2c2f");gr.addColorStop(.5,"#17181a");gr.addColorStop(1,"#0d0d0e");g.fillStyle=gr;g.fillRect(0,0,AW,AH);
+ const im=g.getImageData(0,0,AW,AH);for(let i=0;i<im.data.length;i+=4){const n=(Math.random()-.5)*26;im.data[i]+=n;im.data[i+1]+=n;im.data[i+2]+=n}g.putImageData(im,0,0);
+ // graffi spazzolati
+ g.globalAlpha=.08;g.strokeStyle="#fff";for(let i=0;i<260;i++){const y=Math.random()*AH;g.beginPath();g.moveTo(0,y);g.lineTo(AW,y+(Math.random()-.5)*30);g.lineWidth=Math.random()*1.2;g.stroke()}
+ g.globalAlpha=1;
+ // rivetti
+ for(const[x,y]of[[28,28],[AW-28,28],[28,AH-28],[AW-28,AH-28]]){const r=g.createRadialGradient(x-3,y-3,1,x,y,11);r.addColorStop(0,"#9a9ea6");r.addColorStop(.6,"#3b3e43");r.addColorStop(1,"#111");g.fillStyle=r;g.beginPath();g.arc(x,y,11,0,7);g.fill()}
+ return c})();
+// la cicatrice: una linea frastagliata dall'alto in basso, con le graffette
+const scarPts=(()=>{const pts=[];let x=AW*0.52;for(let y=120;y<=AH-130;y+=14){x+=(Math.random()-.5)*26;x=Math.max(AW*.3,Math.min(AW*.72,x));pts.push([x,y])}return pts})();
+function drawScarLine(g,heat,col){
+ g.save();g.lineCap="round";g.lineJoin="round";
+ // bordo bruciato
+ g.strokeStyle="rgba(10,4,3,.9)";g.lineWidth=26;g.beginPath();scarPts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+ // incandescenza
+ g.shadowColor=col;g.shadowBlur=30+heat*50;g.strokeStyle=col;g.globalAlpha=.55+.45*heat;g.lineWidth=6+heat*5;g.beginPath();scarPts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+ g.shadowBlur=0;g.globalAlpha=1;g.strokeStyle="#fff3e0";g.lineWidth=1.5+heat*1.5;g.beginPath();scarPts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+ // graffette di acciaio
+ g.strokeStyle="#b9bec6";g.lineWidth=5;g.shadowColor="#000";g.shadowBlur=6;
+ for(let i=3;i<scarPts.length-2;i+=6){const[x,y]=scarPts[i];g.beginPath();g.moveTo(x-26,y-6);g.lineTo(x-26,y+4);g.lineTo(x+26,y+4);g.lineTo(x+26,y-6);g.stroke()}
+ g.restore()}
+// neve del CRT, generata una volta sola (disegnarla costa poco)
+const snow=(()=>{const c=document.createElement("canvas");c.width=AW+200;c.height=AH+400;const g=c.getContext("2d"),im=g.createImageData(c.width,c.height);
+ for(let i=0;i<im.data.length;i+=4){const v=Math.random()*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}g.putImageData(im,0,0);return c})();
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ARTNAMES={seq:"SEQUENCER",scars:"SCARS",wear:"WEAR",guard:"KICK GUARD",out:"OUTPUT"};let artCur="seq";
+function drawArt(t){const g=ag;g.clearRect(0,0,AW,AH);
+ const since=(performance.now()-lastScarAt)/1000,heat=reduce?0.3:Math.max(0,1-since*3),s=SCARS[lastScarType],col=heat>0.02&&s?s.c:"#ff3a1a";
+ const z=1.02+Math.sin(t*0.35)*0.012,dw=AW*z,dh=AH*z,dx=(AW-dw)/2,dy=(AH-dh)/2;
+ g.drawImage(plateTex,dx,dy,dw,dh);
+ g.save();g.translate(dx,dy);g.scale(z,z);drawScarLine(g,Math.max(heat,0.15+0.5*wearNow),col);g.restore();
+ const w=wearNow,gl=reduce?0:Math.max(glitch,w*0.35);
+ // CRT che si rompe: fette spostate, righe strappate, colore che sbava
+ if(gl>0.05){const n=2+Math.floor(gl*10);for(let i=0;i<n;i++){const y=Math.random()*AH,h=4+Math.random()*(20+60*gl),o=(Math.random()-.5)*gl*90;
+   g.drawImage(art,0,y,AW,h,o,y,AW,h)}
+  g.globalCompositeOperation="lighter";g.globalAlpha=.18*gl;g.drawImage(art,6*gl,0);g.globalAlpha=1;g.globalCompositeOperation="source-over"}
+ if(w>0.02&&!reduce){const roll=((t*90)%(AH+200))-100;g.fillStyle=`rgba(255,255,255,${0.04+0.06*w})`;g.fillRect(0,roll,AW,40+80*w);
+  g.globalAlpha=Math.min(.55,w*.5);g.globalCompositeOperation="overlay";g.drawImage(snow,-Math.random()*200,-Math.random()*400);g.globalCompositeOperation="source-over";g.globalAlpha=1}
+ g.fillStyle="rgba(8,6,6,.10)";g.fillRect(0,0,AW,AH);
+ const v=g.createRadialGradient(AW/2,AH/2,Math.min(AW,AH)*.3,AW/2,AH/2,Math.max(AW,AH)*.7);v.addColorStop(0,"rgba(0,0,0,0)");v.addColorStop(1,"rgba(0,0,0,.6)");g.fillStyle=v;g.fillRect(0,0,AW,AH);
+ g.fillStyle="rgba(0,0,0,.18)";for(let y=0;y<AH;y+=4)g.fillRect(0,y,AW,2);
+ document.getElementById("artlab").textContent="ART · SCAR · "+(ARTNAMES[artCur]||"")}
+document.addEventListener("pointerover",e=>{const pl=e.target.closest&&e.target.closest("[data-art]");if(pl)artCur=pl.dataset.art});
+
+// ================= rumore del metallo =================
+{const c=document.getElementById("noise");c.width=736;c.height=400;const g=c.getContext("2d"),im=g.createImageData(736,400);
+ for(let i=0;i<im.data.length;i+=4){const v=128+(Math.random()-.5)*120;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}g.putImageData(im,0,0)}
+
+// ================= scintille sul pad che si rompe =================
+const fx=document.getElementById("fx");fx.width=1472*2;fx.height=800*2;const fg=fx.getContext("2d");let sparks=[],lastBurst=-1;
+function burst(x,y,n,col){for(let i=0;i<n;i++){const a=-Math.PI/2+(Math.random()-.5)*2.2,s=(2+Math.random()*6)*0.45;sparks.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,d:.02+Math.random()*.03,col})}}
+function drawSparks(){fg.setTransform(2,0,0,2,0,0);fg.clearRect(0,0,1472,800);if(!sparks.length)return;fg.globalCompositeOperation="lighter";
+ for(const s of sparks){s.x+=s.vx;s.y+=s.vy;s.vy+=.12;s.vx*=.99;s.l-=s.d;const al=Math.max(0,s.l);
+  fg.strokeStyle=s.col;fg.globalAlpha=al*0.8;fg.lineWidth=0.9;fg.beginPath();fg.moveTo(s.x,s.y);fg.lineTo(s.x-s.vx*0.7,s.y-s.vy*0.7);fg.stroke()}
+ fg.globalAlpha=1;sparks=sparks.filter(s=>s.l>0&&s.y<800);fg.globalCompositeOperation="source-over"}
+
+// ================= animazione =================
+function frame(ts){const t=ts/1000;
+ if(lastScarAt!==lastBurst&&!reduce&&padEls[curStep]){lastBurst=lastScarAt;const r=padEls[curStep].getBoundingClientRect(),u=document.getElementById("ui").getBoundingClientRect();
+  burst((r.left-u.left)/scale+r.width/scale/2,(r.top-u.top)/scale+4,7,SCARS[lastScarType]?SCARS[lastScarType].c:"#ff6a2a")}
+ hitE*=0.88;glitch*=0.9;drawArt(t);drawSparks();for(const o of knobs)if(o.glow>0.01){o.glow*=0.9;drawKnob(o)}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+function fit(){scale=Math.min(innerWidth/1472,innerHeight/800);document.getElementById("ui").style.transform=`scale(${scale})`}
+addEventListener("resize",fit);fit();
+if(BE){BE.addEventListener("init",build);BE.addEventListener("tick",onTick);send({t:"ready"})}
+else demo();
+
+// ================= anteprima senza plugin (per provare la grafica in un browser) =================
+function demo(){
+ const P=[],C=(id,name,ch,v)=>P.push({id,name,type:"choice",choices:ch,min:0,max:ch.length-1,v,n:ch.length>1?v/(ch.length-1):0,def:0,text:ch[v]}),
+  F=(id,name,min,max,v,text)=>P.push({id,name,type:"float",min,max,v,n:(v-min)/(max-min),def:(v-min)/(max-min),text:text||Math.round(v)+" %"});
+ const names=["-","Burn","Splice Cut","Rewind Grab","Voltage Sag","Ghost Echo","Crowd Clip","Metal Fatigue"],pat="...B...G..SC..MR",map={B:1,S:2,R:3,V:4,G:5,C:6,M:7};
+ C("rate","Rate",["1/32","1/16","1/8","1/4"],1);
+ for(let i=0;i<16;i++)C("t"+(i+1),"Step",names,map[pat[i]]||0);
+ for(let i=0;i<16;i++)F("p"+(i+1),"Chance",0,100,[8,12,15].includes(i+1)?[70,50,60][[8,12,15].indexOf(i+1)]:100);
+ for(const id of["burn","splice","rewind","sag"])F(id,id,0,100,55);for(const id of["ghost","crowd","metal"])F(id,id,0,100,50);
+ C("key","Key",["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"],5);F("wear","Wear",0,100,35);C("wearBuild","Wear Build",["Manual","4 Bars","8 Bars","16 Bars","32 Bars"],3);F("variation","Variation",0,100,30);
+ C("guard","Kick Guard",["Off","Protect Hits","Only Hits"],1);F("guardTime","Guard Time",10,250,60,"60 ms");F("sensitivity","Sensitivity",0,100,50);C("subLock","Sub Lock",["Off","60 Hz","90 Hz","120 Hz"],2);
+ F("mix","Mix",0,100,100);F("output","Output",-24,12,0,"0.0 dB");P.push({id:"freeze",name:"Freeze",type:"bool",min:0,max:1,v:0,n:0,def:0,text:"Off"});
+ build({params:P,presets:["INFEED Scar","Clean Punch","Tape Graveyard","Rave Damage","Iron Room","Hard Break","Init"],program:0,version:"0.1.0"});
+ // finto audio: kick a 140 BPM con le cicatrici del pattern
+ let step=0,ph=0;const binsPerStep=60000/140/4/5;
+ setInterval(()=>{const sp=[],sk=[];for(let k=0;k<6;k++){const pos=ph++,st=Math.floor(pos/binsPerStep)%16,inStep=(pos%binsPerStep)/binsPerStep,beatPos=(pos%(binsPerStep*4))/(binsPerStep*4);
+   const ty=IX("t"+(st+1));sp.push(0.85*Math.exp(-beatPos*5)+0.05*Math.random());sk.push(ty&&inStep<0.97?ty:0);if(st!==step){step=st}}
+  const fired=[];for(let i=0;i<16;i++)fired.push(IX("t"+(i+1)));
+  onTick({bpm:140,step,scar:IX("t"+(step+1)),wear:V("wear")/100,sp,sk,fired,hits:Math.floor(ph/(binsPerStep*4))})},30)}
+function demoScarIt(){const ty=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];for(let i=0;i<6;i++)ty[1+Math.floor(Math.random()*15)]=1+Math.floor(Math.random()*7);
+ ty.forEach((t,i)=>{PR["t"+(i+1)].v=t});refresh("*")}
+</script>
+</body>
+</html>

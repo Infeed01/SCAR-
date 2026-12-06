@@ -1,0 +1,106 @@
+name: Build macOS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: "Test del motore (cicatrici, Kick Guard, Usura, Scar It, fuzz)"
+        run: |
+          mkdir -p /tmp/scar dist
+          clang++ -std=c++17 -O2 -o /tmp/scar/et tests/engine_test.cpp
+          set +e
+          /tmp/scar/et /tmp/scar > dist/test-motore.txt 2>&1; A=$?
+          cat dist/test-motore.txt
+          echo "MOTORE=$A" | tee dist/test-summary.txt
+          if [ "$A" != "0" ]; then touch dist/TESTS_FAILED.txt; fi
+
+      - name: "Configura (Universal, Apple Silicon + Intel)"
+        run: cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DSCAR_TESTS=ON
+
+      - name: Compila
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Test del plugin (preset, Scar It, stato, ponte web)
+        run: |
+          set +e
+          ./build/ScarPluginTest_artefacts/Release/ScarPluginTest > dist/test-plugin.txt 2>&1; P=$?
+          cat dist/test-plugin.txt
+          echo "PLUGIN=$P" >> dist/test-summary.txt
+          if [ "$P" != "0" ]; then touch dist/TESTS_FAILED.txt; fi
+
+      - name: Firma ad-hoc e impacchetta
+        run: |
+          set -e
+          ART="build/Scar_artefacts/Release"
+          mkdir -p dist
+          cp -R "$ART/VST3/SCAR.vst3" dist/
+          cp -R "$ART/AU/SCAR.component" dist/
+          # licenze dei font (OFL) dentro i plugin
+          mkdir -p dist/SCAR.vst3/Contents/Resources/licenses dist/SCAR.component/Contents/Resources/licenses
+          cp ui/licenses/* dist/SCAR.vst3/Contents/Resources/licenses/
+          cp ui/licenses/* dist/SCAR.component/Contents/Resources/licenses/
+          codesign --force --deep --sign - "dist/SCAR.vst3"
+          codesign --force --deep --sign - "dist/SCAR.component"
+          cd dist && ditto -c -k --sequesterRsrc --keepParent "SCAR.vst3" "SCAR-VST3.zip" && ditto -c -k --sequesterRsrc --keepParent "SCAR.component" "SCAR-AU.zip"
+
+      - name: Controllo Audio Unit (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "dist/SCAR.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 2
+          auval -v aufx IfSc Infd
+
+      - name: Controllo con pluginval (VST3 e AU, strictness 5)
+        run: |
+          curl -fsL -o /tmp/pv.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_macOS.zip \
+            || curl -fsL -o /tmp/pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q /tmp/pv.zip -d /tmp/pv
+          PV="/tmp/pv/pluginval.app/Contents/MacOS/pluginval"
+          mkdir -p ~/Library/Audio/Plug-Ins/VST3 && cp -R dist/SCAR.vst3 ~/Library/Audio/Plug-Ins/VST3/
+          set +e
+          $PV --strictness-level 5 --skip-gui-tests --validate ~/Library/Audio/Plug-Ins/VST3/SCAR.vst3 > dist/pluginval-vst3.txt 2>&1; A=$?
+          $PV --strictness-level 5 --validate ~/Library/Audio/Plug-Ins/VST3/SCAR.vst3 > dist/pluginval-vst3-gui.txt 2>&1; B=$?
+          $PV --strictness-level 5 --skip-gui-tests --validate ~/Library/Audio/Plug-Ins/Components/SCAR.component > dist/pluginval-au.txt 2>&1; C=$?
+          echo "VST3=$A VST3_GUI=$B AU=$C" | tee dist/pluginval-summary.txt
+          tail -5 dist/pluginval-*.txt
+          # bloccante senza interfaccia (VST3 e AU); il test con interfaccia è informativo (runner senza schermo)
+          if [ "$A" != "0" ] || [ "$C" != "0" ]; then echo "pluginval FALLITO"; touch dist/TESTS_FAILED.txt; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SCAR-mac
+          path: |
+            dist/*.zip
+            dist/pluginval-*.txt
+
+      - name: Pubblica i binari sul ramo "bin"
+        run: |
+          set -e
+          git config user.name "build-bot"
+          git config user.email "build-bot@users.noreply.github.com"
+          SHA=$(git rev-parse --short HEAD)
+          mkdir -p /tmp/bin && cp dist/*.zip dist/*.txt /tmp/bin/ 2>/dev/null || true
+          git checkout --orphan bin
+          git rm -rf . > /dev/null
+          rm -rf build dist
+          cp /tmp/bin/* .
+          echo "build $SHA" > BUILD.txt
+          git add *.zip *.txt
+          git commit -m "Build $SHA"
+          git push -f origin bin
+
+      - name: Esito dei test (dopo aver pubblicato i report)
+        run: |
+          cat /tmp/bin/test-summary.txt /tmp/bin/pluginval-summary.txt 2>/dev/null || true
+          if [ -f /tmp/bin/TESTS_FAILED.txt ]; then echo "Alcuni test sono falliti: vedi i report nel ramo bin"; exit 1; fi
