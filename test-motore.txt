@@ -1,0 +1,46 @@
+OK   senza cicatrici l'uscita è identica all'ingresso (bit per bit)
+OK   Sub Lock da solo non cambia niente (ricostruzione perfetta)
+     burn    picco 0.89, differenza nello step 0.118
+OK   burn: niente NaN e livello sotto controllo
+OK   burn: suona solo sul suo step
+OK   burn: fuori dagli step il segnale è intatto
+     splice  picco 0.89, differenza nello step 0.448
+OK   splice: niente NaN e livello sotto controllo
+OK   splice: suona solo sul suo step
+OK   splice: fuori dagli step il segnale è intatto
+     rewind  picco 0.89, differenza nello step 0.653
+OK   rewind: niente NaN e livello sotto controllo
+OK   rewind: suona solo sul suo step
+OK   rewind: fuori dagli step il segnale è intatto
+     sag     picco 0.89, differenza nello step 0.509
+OK   sag: niente NaN e livello sotto controllo
+OK   sag: suona solo sul suo step
+OK   sag: fuori dagli step il segnale è intatto
+     ghost   picco 0.97, differenza nello step 0.097
+OK   ghost: niente NaN e livello sotto controllo
+OK   ghost: suona solo sul suo step
+OK   ghost: fuori dagli step il segnale è intatto
+     crowd   picco 0.90, differenza nello step 0.532
+OK   crowd: niente NaN e livello sotto controllo
+OK   crowd: suona solo sul suo step
+OK   crowd: fuori dagli step il segnale è intatto
+     metal   picco 0.93, differenza nello step 0.210
+OK   metal: niente NaN e livello sotto controllo
+OK   metal: suona solo sul suo step
+OK   metal: fuori dagli step il segnale è intatto
+     Protect Hits: differenza massima sul punch 0.0000
+OK   Kick Guard Protect Hits: il punch resta pulito
+OK   Kick Guard Only Hits: fra un colpo e l'altro niente cicatrici
+OK   Freeze ripete la cicatrice su ogni step (57/57)
+     Usura: differenza inizio 0.005, fine 1.041
+OK   Wear Build: parte pulito e si rovina battuta dopo battuta
+OK   Scar It: sempre da 4 a 8 cicatrici
+OK   Scar It: il primo colpo della battuta resta quasi sempre pulito (15/500)
+OK   a trasporto fermo il sequencer gira lo stesso
+OK   il risultato non dipende dalla dimensione del blocco
+OK   mono uguale al canale sinistro dello stereo
+     fuzz: picco massimo 12.06
+OK   fuzz: niente NaN/Inf con parametri e ingressi estremi
+     CPU: 54.9 s di audio in 0.831 s (66x tempo reale)
+OK   CPU leggera (almeno 20x il tempo reale anche sulle macchine di GitHub)
+TUTTO OK

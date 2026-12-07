@@ -1,0 +1,22 @@
+OK   si apre sul preset INFEED Scar (Burn sul 4, Rewind sul 16)
+OK   INFEED Scar cambia il suono a tempo
+OK   preset Init
+OK   Init (nessuna cicatrice): il suono passa identico
+OK   preset INFEED Scar: suona senza esplodere
+OK   preset Clean Punch: suona senza esplodere
+OK   preset Tape Graveyard: suona senza esplodere
+OK   preset Rave Damage: suona senza esplodere
+OK   preset Iron Room: suona senza esplodere
+OK   preset Hard Break: suona senza esplodere
+OK   preset Init: suona senza esplodere
+OK   Scar It scrive da 4 a 8 cicatrici
+OK   Clear spegne tutti gli step
+OK   salvataggio e ricarica del progetto
+OK   funziona in mono
+OK   a trasporto fermo il sequencer gira lo stesso
+OK   ponte web: init con parametri e preset
+OK   ponte web: tick con step, cicatrici e scope
+OK   ponte web: set di un parametro
+OK   ponte web: messaggio malformato ignorato
+OK   ponte web: Scar It e cambio preset
+TUTTO OK

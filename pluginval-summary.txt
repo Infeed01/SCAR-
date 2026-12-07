@@ -1,0 +1,1 @@
+VST3=0 VST3_GUI=0 AU=0
