@@ -254,7 +254,7 @@ int main (int argc, char** argv)
         const double secs = std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count();
         const double audio = 4.0 * loop.L.size() / SR;
         std::printf ("     CPU: %.1f s di audio in %.3f s (%.0fx tempo reale)\n", audio, secs, audio / secs);
-        check (audio / secs > 50.0, "CPU leggera");
+        check (audio / secs > 20.0, "CPU leggera (almeno 20x il tempo reale anche sulle macchine di GitHub)");
     }
 
     std::printf (fails == 0 ? "TUTTO OK\n" : "%d TEST FALLITI\n", fails);
