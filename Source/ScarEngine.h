@@ -372,9 +372,11 @@ private:
         int64_t t = 0, len = 1;
         double amt = 0.5;
         double acc = 0;          // posizione di lettura integrata (nastro)
-        double cents = 0;        // Splice: stonatura
-        int64_t gap = 0;         // Splice: buco
+        int64_t gap = 0;         // Splice: quanto dura il distacco del nastro dalla testina
         uint32_t seed = 1;
+        // variazioni casuali di questo colpo (un nastro vero non si rompe mai due volte uguale)
+        double atk = 0.15, rel = 0.65, drive = 1, bias = 0, flutHz = 7, flutMs = 0.1, flutPh = 0, crackle = 0;
+        double drop = 0.08, lurchMs = 3, tau1 = 6, tau2 = 35, thumpHz = 70, thumpAmp = 0.1, clickAmp = 0.08, azimuth = 1.1;
     };
 
     struct Channel
@@ -385,7 +387,12 @@ private:
         Svf burnLp, sagLp, wearLp, ghostLp;
         Biquad ghostHp, metalHp;
         std::array<Svf, 4> modes;
-        double clickPh = 0;
+        // Burn: enfasi/de-enfasi del nastro, head bump, livello automatico
+        double preLp = 0, deLp = 0, rmsIn = 0, rmsOut = 0, autoGain = 1, hissLp = 0;
+        Biquad bump;
+        // Splice Cut: filtro della testina e del tic
+        Svf spLp;
+        double clickHp = 0, clickLp = 0;
     };
 
     uint32_t rnd() noexcept { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5; return rng; }
@@ -428,18 +435,32 @@ private:
         // l'Usura spinge tutte le cicatrici
         cur.amt = std::clamp (cur.amt * (1.0 + 0.6 * wearSm), 0.0, 1.0);
         cur.seed = rnd();
-        if (ty == Splice)
+        auto vary = [&] (double lo, double hi) { return lo + (hi - lo) * rnd01(); };
+        if (ty == Burn)
         {
-            cur.gap = (int64_t) ((2.0 + 12.0 * cur.amt) * 0.001 * sr * (0.8 + 0.4 * rnd01()));
-            cur.gap = std::min (cur.gap, len / 2);
-            double c = -(8.0 + 70.0 * cur.amt) * (0.75 + 0.5 * rnd01());
-            // ogni tanto il pezzo dopo il taglio sale invece di scendere (ma resta sempre nel passato)
-            if (rnd01() < 0.25)
-            {
-                const double maxUp = 1200.0 * std::log2 (1.0 + 0.8 * (double) cur.gap / (double) std::max<int64_t> (1, len - cur.gap));
-                c = std::min (-c * 0.5, maxUp);
-            }
-            cur.cents = c;
+            // ogni surriscaldamento è diverso: quanto in fretta sale, quanto dura, quanto spinge, il verso della polarizzazione
+            cur.atk = vary (0.06, 0.32);
+            cur.rel = vary (0.45, 0.8);
+            cur.drive = vary (0.75, 1.2);
+            cur.bias = vary (0.04, 0.14) * (rnd01() < 0.5 ? -1.0 : 1.0);
+            cur.flutHz = vary (5.5, 11.0);
+            cur.flutMs = vary (0.04, 0.12) * (0.5 + cur.amt);
+            cur.flutPh = rnd01();
+            cur.crackle = vary (8.0, 40.0) * cur.amt * cur.amt;
+        }
+        else if (ty == Splice)
+        {
+            // il pezzo di nastro giuntato passa sulla testina: si stacca (suono soffocato), tic + tonfo, poi il nastro sbanda e si riassesta
+            cur.gap = (int64_t) ((2.5 + 22.0 * cur.amt) * 0.001 * sr * vary (0.6, 1.4));
+            cur.gap = std::min (cur.gap, len / 3);
+            cur.drop = vary (0.03, 0.14) * (1.2 - cur.amt * 0.7);
+            cur.lurchMs = (0.8 + 5.0 * cur.amt) * vary (0.6, 1.4);
+            cur.tau1 = vary (3.0, 9.0);
+            cur.tau2 = vary (22.0, 55.0);
+            cur.thumpHz = vary (50.0, 95.0);
+            cur.thumpAmp = (0.05 + 0.16 * cur.amt) * vary (0.6, 1.3);
+            cur.clickAmp = (0.04 + 0.12 * cur.amt) * vary (0.5, 1.4);
+            cur.azimuth = vary (1.04, 1.25);
         }
         else if (ty == Ghost)
         {
@@ -469,6 +490,15 @@ private:
                 metalK[k][m] = std::max (bw / f, 0.0005);
             }
         }
+    }
+
+    // filtro a campana (per l'head bump del nastro)
+    Biquad peak (double fc, double q, double db) const
+    {
+        Biquad b;
+        const double A = std::pow (10.0, db / 40.0), w = 2.0 * kPi * fc / sr, al = std::sin (w) / (2.0 * q), c = std::cos (w), a0 = 1.0 + al / A;
+        b.b0 = (1.0 + al * A) / a0; b.b1 = -2.0 * c / a0; b.b2 = (1.0 - al * A) / a0; b.a1 = -2.0 * c / a0; b.a2 = (1.0 - al / A) / a0;
+        return b;
     }
 
     // lettura dal nastro con interpolazione di Hermite (lag in campioni dal campione attuale)
@@ -503,35 +533,77 @@ private:
             {
                 case Burn:
                 {
-                    // il nastro si scalda: la saturazione sale, le alte se ne vanno, poi si raffredda
-                    const double h = smoothstep (0.0, 0.18, u) * (1.0 - smoothstep (0.65, 1.0, u));
-                    const double gl = dbToGain (h * (6.0 + 26.0 * a)), bias = 0.18 * h * a;
-                    const double norm = 1.0 / std::tanh (std::max (1.0, gl));
-                    const double lg = Svf::gFor (sr, 18000.0 * std::pow (0.12, h * (0.35 + 0.65 * a)));
+                    // nastro che si surriscalda. Come un registratore vero: enfasi delle alte prima della saturazione e
+                    // de-enfasi dopo (le alte saturano prima e si comprimono), polarizzazione asimmetrica, head bump sui bassi,
+                    // un filo di flutter, soffio che segue il segnale e qualche crepitio. Il livello resta quello del dry:
+                    // il Burn cambia la grana, non il volume.
+                    const double h = smoothstep (0.0, cur.atk, u) * (1.0 - smoothstep (cur.rel, 1.0, u));
+                    const double g = dbToGain (h * (3.0 + 17.0 * a) * cur.drive);
+                    const double bias = cur.bias * h * (0.5 + a);
+                    const double emph = 1.0 + h * (0.6 + 1.4 * a);                       // +4..+8 dB sulle alte prima del nastro
+                    const double cPre = 1.0 - std::exp (-2.0 * kPi * 2800.0 / sr);
+                    const double lg = Svf::gFor (sr, 19000.0 * std::pow (0.4, h * a));
+                    const double lagS = cur.flutMs * 0.001 * sr * h * 0.5 * (1.0 - std::cos (2.0 * kPi * (cur.flutHz * t / sr + cur.flutPh)));
+                    const double cRms = 1.0 - std::exp (-1.0 / (sr * 0.025)), cAg = 1.0 - std::exp (-1.0 / (sr * 0.012));
+                    if (cur.t == 0) for (int k = 0; k < c; ++k) { chs[k].bump = peak (90.0, 0.8, 3.5); chs[k].rmsIn = chs[k].rmsOut = 0; chs[k].autoGain = 1; }
+                    const bool crack = cur.crackle > 0 && rnd01() < cur.crackle * h / sr;
+                    const double crackAmp = crack ? (rnd01() - 0.5) * 0.25 * a : 0.0;
                     for (int k = 0; k < c; ++k)
                     {
-                        const double s = (chs[k].burnSat.run (r[k] * gl + bias) - std::tanh (bias)) * norm;
-                        const double fx = chs[k].burnLp.run (s, lg, 1.1);
+                        auto& ch = chs[k];
+                        const double xr = tape (k, lagS * (k == 1 ? 1.08 : 1.0));
+                        ch.preLp += cPre * (xr - ch.preLp);
+                        const double e = ch.preLp + (xr - ch.preLp) * emph;                // enfasi
+                        double sat = (ch.burnSat.run (e * g + bias) - std::tanh (bias)) / std::pow (g, 0.85);
+                        ch.deLp += cPre * (sat - ch.deLp);
+                        sat = ch.deLp + (sat - ch.deLp) / emph;                             // de-enfasi
+                        sat += h * (ch.bump.run (sat) - sat);                               // head bump
+                        // soffio di modulazione (segue il segnale) + crepitii
+                        const double nz = (rnd01() - 0.5);
+                        ch.hissLp += 0.5 * (nz - ch.hissLp);
+                        sat += (nz - ch.hissLp) * h * a * (0.002 + 0.05 * std::sqrt (ch.rmsIn)) + crackAmp;
+                        const double fx0 = ch.burnLp.run (sat, lg, 1.0);
+                        ch.rmsIn += cRms * (xr * xr - ch.rmsIn);
+                        ch.rmsOut += cRms * (fx0 * fx0 - ch.rmsOut);
+                        const double want = std::clamp (std::sqrt ((ch.rmsIn + 1.0e-9) / (ch.rmsOut + 1.0e-9)), 0.3, 2.5);
+                        ch.autoGain += cAg * (want - ch.autoGain);
+                        const double fx = fx0 * ch.autoGain;
                         y[k] = r[k] + gate * (fx - r[k]);
                     }
                     break;
                 }
                 case Splice:
                 {
-                    // taglio di nastro fatto male: un buco di pochi ms, un tic, poi il pezzo riparte stonato
-                    const double rate = std::pow (2.0, cur.cents / 1200.0), gapS = (double) cur.gap;
-                    double lag, amp;
-                    if (t < gapS) { lag = 0; amp = 0; }
+                    // la giunta passa sulla testina: il nastro si stacca (suono lontano e soffocato), tic e tonfo,
+                    // poi riprende contatto sbandando (il pitch scende e torna), con le alte che rientrano piano
+                    const double gapS = (double) cur.gap, ms = sr * 0.001;
+                    double lag = 0, amp = 1, lpHz = 20000;
+                    if (t < gapS)
+                    {
+                        amp = cur.drop;
+                        lpHz = 900.0;
+                    }
                     else
                     {
-                        lag = std::max (0.0, t - rate * (t - gapS));
-                        amp = std::min (1.0, (t - gapS) / std::max (1.0, sr * 0.0007));
+                        const double tt = (t - gapS) / ms;
+                        lag = cur.lurchMs * ms * (1.0 - std::exp (-tt / cur.tau1)) * std::exp (-tt / cur.tau2);
+                        amp = cur.drop + (1.0 - cur.drop) * std::min (1.0, tt / 1.2);
+                        lpHz = 2500.0 + 17500.0 * (1.0 - std::exp (-tt / 18.0));
                     }
-                    const double tickT = t - gapS, tick = (tickT >= 0 && tickT < sr * 0.0012)
-                        ? 0.11 * a * std::sin (2.0 * kPi * 3100.0 * tickT / sr) * std::exp (-tickT / (sr * 0.0003)) : 0.0;
+                    // tic (rumore filtrato) e tonfo (colpo basso) quando passa la giunta, un tic più piccolo al ricontatto
+                    const double t0 = t / ms, t1 = (t - gapS) / ms;
+                    double clickIn = 0;
+                    if (t0 < 0.7) clickIn += cur.clickAmp * (rnd01() - 0.5) * 2.0;
+                    if (t1 >= 0 && t1 < 0.4) clickIn += cur.clickAmp * 0.45 * (rnd01() - 0.5) * 2.0;
+                    const double thump = t0 < 40.0 ? cur.thumpAmp * std::sin (2.0 * kPi * cur.thumpHz * t0 * 0.001) * std::exp (-t0 / 9.0) * std::min (1.0, t0 / 0.3) : 0.0;
+                    const double lg = Svf::gFor (sr, lpHz);
                     for (int k = 0; k < c; ++k)
                     {
-                        const double fx = tape (k, lag) * amp + tick;
+                        auto& ch = chs[k];
+                        ch.clickLp += 0.45 * (clickIn - ch.clickLp);
+                        const double click = clickIn - ch.clickLp - ch.clickHp; ch.clickHp += 0.02 * (clickIn - ch.clickLp - ch.clickHp);
+                        const double rd = tape (k, lag * (k == 1 ? cur.azimuth : 1.0));
+                        const double fx = ch.spLp.run (rd, lg, 0.9) * amp + click + thump;
                         y[k] = r[k] + gate * (fx - r[k]);
                     }
                     break;
